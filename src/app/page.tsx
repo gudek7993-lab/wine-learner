@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Grains, Flask, Champagne, Drop, Eye, Exam, ArrowRight, ForkKnife, Timer } from "@phosphor-icons/react";
+import { Grains, Flask, Champagne, Drop, Eye, Exam, ArrowRight, ForkKnife, Timer, PencilSimpleLine, ChartBar } from "@phosphor-icons/react";
 import WorldMap from "@/components/map/WorldMap";
 import SearchBar from "@/components/ui/SearchBar";
 import StyleSpectrum from "@/components/grape/StyleSpectrum";
@@ -16,8 +16,10 @@ const studyLinks = [
   { href: "/fortified", icon: Drop, title: "강화 와인", desc: "셰리, 포트, 강화 뮈스카" },
   { href: "/service", icon: ForkKnife, title: "서비스와 페어링", desc: "보관, 서비스, 결함, 음식" },
   { href: "/tasting", icon: Eye, title: "SAT 테이스팅", desc: "체계적 테이스팅 접근법" },
-  { href: "/quiz", icon: Exam, title: "연습 문제", desc: "객관식과 서술형 연습" },
+  { href: "/tasting/practice", icon: PencilSimpleLine, title: "테이스팅 노트", desc: "노트 쓰고 기준 와인과 비교" },
+  { href: "/quiz", icon: Exam, title: "연습 문제", desc: "객관식, 서술형, 왜?, 지도" },
   { href: "/mock", icon: Timer, title: "모의고사", desc: "실전 형식 2시간 시험" },
+  { href: "/progress", icon: ChartBar, title: "학습 현황", desc: "약한 주제 찾아 집중 연습" },
 ];
 
 export default function HomePage() {

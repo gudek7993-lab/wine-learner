@@ -4,12 +4,11 @@ import { useEffect, useState } from "react";
 import { ArrowDown, ArrowRight, ArrowClockwise, CheckCircle, XCircle, ArrowCounterClockwise } from "@phosphor-icons/react";
 import { chains, type Chain } from "@/data/quiz/chains";
 import { loLabel } from "@/lib/exam";
-import { loadDrills, pickRound, recordDrill } from "@/lib/drills";
+import { chainKey, loadDrills, pickRound, recordDrill } from "@/lib/drills";
 import type { LearningOutcome } from "@/data/quiz/exam-types";
 
 const ROUND = 5;
 const LOS = [...new Set(chains.map((c) => c.lo))].sort() as LearningOutcome[];
-export const chainKey = (id: string) => `chain:${id}`;
 
 /** Shuffled step indexes, never already in the right order. */
 function shuffled(n: number): number[] {

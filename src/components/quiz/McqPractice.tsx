@@ -127,17 +127,19 @@ export default function McqPractice({ category, onClearCategory }: { category?: 
     <div className="space-y-10">
       <div className="flex flex-wrap items-center justify-between gap-4">
         {category ? (
-          <p className="flex flex-wrap items-center gap-2 text-ink-2">
-            <Target size={18} weight="duotone" className="text-accent" aria-hidden />
-            <span>
-              집중 연습: <strong className="text-ink">{category}</strong>. 아직 안 푼 문제와 덜 익힌 문제부터 냅니다.
-            </span>
+          <div className="max-w-[60ch] space-y-3">
+            <p className="flex items-start gap-2 text-ink-2">
+              <Target size={20} weight="duotone" className="mt-0.5 shrink-0 text-accent" aria-hidden />
+              <span>
+                집중 연습: <strong className="text-ink">{category}</strong>. 아직 안 푼 문제와 덜 익힌 문제부터 냅니다.
+              </span>
+            </p>
             {onClearCategory && (
               <button onClick={onClearCategory} className="inline-flex min-h-10 items-center gap-1 rounded-full border border-line-strong px-3 text-sm text-ink-2 hover:border-ink hover:text-ink">
                 <X size={14} aria-hidden /> 전체 문제로
               </button>
             )}
-          </p>
+          </div>
         ) : (
           <p className="max-w-[60ch] text-ink-2">
             문제 은행 {allMcq.length}문항에서 매번 {QUESTIONS_PER_QUIZ}문항을 무작위로 냅니다. 보기를 고르면 바로 해설이 나옵니다.

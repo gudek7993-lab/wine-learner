@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "@phosphor-icons/react";
-import { allMcq, loadHistory, loLabel, theoryGrade, type MockResult } from "@/lib/exam";
-import { buildSession } from "@/lib/srs";
+import { allMcq, loadHistory, loLabel, loOf, theoryGrade, type MockResult } from "@/lib/exam";
+import { buildSession, loadDeck } from "@/lib/srs";
+import { accuracy, mcqProgress, weakest as weakestCategories } from "@/lib/progress";
 import { loadSettings, saveSettings, type Settings } from "@/lib/store";
 import type { LearningOutcome } from "@/data/quiz/exam-types";
 
@@ -25,6 +26,8 @@ interface View {
   settings: Settings;
   due: number;
   last?: MockResult;
+  /** Weakest category by accuracy, once there are enough answers. */
+  weak?: { category: string; acc: number };
 }
 
 /** Daily study summary: everything here comes from this device's (or the synced) records. */
@@ -33,7 +36,13 @@ export default function TodayCard() {
 
   useEffect(() => {
     const pool = allMcq.filter((q) => !q.outOfScope).map((q) => q.id);
-    setV({ settings: loadSettings(), due: buildSession(pool).length, last: loadHistory().at(-1) });
+    const w = weakestCategories(mcqProgress(allMcq, loOf, loadDeck()).categories, 1).find((r) => r.reason === "accuracy");
+    setV({
+      settings: loadSettings(),
+      due: buildSession(pool).length,
+      last: loadHistory().at(-1),
+      weak: w ? { category: w.category, acc: Math.round(accuracy(w)! * 100) } : undefined,
+    });
   }, []);
 
   if (!v) return <div className="h-40 animate-pulse rounded-xl border border-line bg-surface" aria-busy />;
@@ -76,16 +85,29 @@ export default function TodayCard() {
         <p className="text-xs text-ink-3">
           {dday > PLAN_WEEKS * 7 ? "12주 계획 시작 전" : `12주 계획 ${week}주차${MOCK_WEEKS.includes(week) ? ", 모의고사 주간" : ""}`}
         </p>
-        {mockWeek || !focus ? (
+        {mockWeek || (!focus && !v.weak) ? (
           <Link href="/mock" className="mt-1 inline-flex items-center gap-1 text-lg font-bold text-ink hover:text-accent">
             모의고사 보기 <ArrowRight size={16} aria-hidden />
           </Link>
+        ) : v.weak ? (
+          <Link href={`/quiz/?cat=${encodeURIComponent(v.weak.category)}`} className="mt-1 inline-flex items-center gap-1 text-lg font-bold text-ink hover:text-accent">
+            {v.weak.category} 집중 <ArrowRight size={16} aria-hidden />
+          </Link>
         ) : (
-          <Link href={loPage[focus]} className="mt-1 inline-flex items-center gap-1 text-lg font-bold text-ink hover:text-accent">
-            {loLabel[focus]} 집중 <ArrowRight size={16} aria-hidden />
+          <Link href={loPage[focus!]} className="mt-1 inline-flex items-center gap-1 text-lg font-bold text-ink hover:text-accent">
+            {loLabel[focus!]} 집중 <ArrowRight size={16} aria-hidden />
           </Link>
         )}
-        <p className="mt-1 text-sm text-ink-3">{mockWeek || !focus ? "실전 형식으로 실력을 점검할 때입니다." : "최근 모의고사에서 가장 약했던 영역입니다."}</p>
+        <p className="mt-1 text-sm text-ink-3">
+          {mockWeek || (!focus && !v.weak)
+            ? "실전 형식으로 실력을 점검할 때입니다."
+            : v.weak
+              ? `정답률 ${v.weak.acc}%로 가장 약한 주제입니다.`
+              : "최근 모의고사에서 가장 약했던 영역입니다."}
+        </p>
+        <Link href="/progress" className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-ink-2 hover:text-ink">
+          전체 학습 현황 <ArrowRight size={14} aria-hidden />
+        </Link>
       </div>
 
       <div className={tile}>

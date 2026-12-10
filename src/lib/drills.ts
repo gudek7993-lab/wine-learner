@@ -13,6 +13,8 @@ export interface DrillStat {
 export type DrillStats = Record<string, DrillStat>;
 
 export const loadDrills = () => read<DrillStats>(KEYS.drills, {});
+export const mapKey = (regionId: string) => `map:${regionId}`;
+export const chainKey = (chainId: string) => `chain:${chainId}`;
 
 /** Pure: stat after one more attempt. */
 export function bump(s: DrillStat | undefined, correct: boolean, now: number): DrillStat {

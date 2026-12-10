@@ -3,10 +3,9 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, ArrowClockwise } from "@phosphor-icons/react";
 import { countryMaps, type MapFrame, type RegionPin } from "@/components/map/country-maps";
-import { loadDrills, pickRound, recordDrill } from "@/lib/drills";
+import { loadDrills, mapKey, pickRound, recordDrill } from "@/lib/drills";
 
 const ROUND = 10;
-export const mapKey = (id: string) => `map:${id}`;
 
 export interface QuizPin {
   id: string;

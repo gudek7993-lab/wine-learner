@@ -164,3 +164,24 @@ import { allRegions } from "../src/lib/data-loader";
   for (const id of Object.keys(countryMaps)) assert.ok(regionIds.has(id), `country ${id} has a name`);
 }
 console.log("drill data ok");
+
+// Weakness dashboard
+import { accuracy, drillProgress, mcqProgress, weakest } from "../src/lib/progress";
+{
+  const q = (id: string, category: string, outOfScope = false) => ({ id, category, outOfScope }) as never;
+  const qs = [q("a1", "A"), q("a2", "A"), q("b1", "B"), q("b2", "B"), q("c1", "C"), q("c2", "C"), q("c3", "C"), q("x", "A", true)];
+  const card = (n: number, ok: number, box = 1) => ({ box, due: 0, last: 1, n, ok });
+  const p = mcqProgress(qs, () => 2, { a1: card(4, 1), a2: card(2, 1), b1: card(5, 5, 4), b2: card(3, 3, 3), x: card(9, 0) });
+  const A = p.categories.find((r) => r.category === "A")!;
+  assert.deepEqual([A.total, A.seen, A.n, A.ok], [2, 2, 6, 2], "out-of-scope questions are left out");
+  assert.equal(p.overall.mastered, 2);
+  assert.equal(accuracy(p.los.get(2)!), 10 / 14);
+  const w = weakest(p.categories);
+  assert.deepEqual(w.map((r) => [r.category, r.reason]), [["A", "accuracy"], ["C", "coverage"]], "weak accuracy first, then untouched topics; strong B left out");
+  const legacy = mcqProgress(qs, () => 2, { a1: { box: 2, due: 0, last: 1 } });
+  assert.equal(legacy.overall.seen, 1);
+  assert.equal(accuracy(legacy.overall), null, "cards from before counting add progress but no accuracy");
+  const d = drillProgress([{ key: "m1", group: "fr" }, { key: "m2", group: "fr" }, { key: "m3", group: "it" }], { m1: { n: 2, ok: 1, last: 1, lastOk: true } });
+  assert.deepEqual([d.groups.get("fr")!.seen, d.overall.total, d.overall.n], [1, 3, 2]);
+}
+console.log("progress ok");
