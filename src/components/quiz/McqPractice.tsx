@@ -1,20 +1,27 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { CheckCircle, XCircle, ArrowClockwise } from "@phosphor-icons/react";
+import { CheckCircle, XCircle, ArrowClockwise, Target, X } from "@phosphor-icons/react";
 import Badge from "@/components/ui/Badge";
 import { OutOfScopeBadge } from "@/components/ui/OutOfScope";
 import type { QuizQuestion } from "@/data/quiz/question-bank";
 import { allMcq } from "@/lib/exam";
-import { recordAnswer } from "@/lib/srs";
+import { loadDeck, recordAnswer } from "@/lib/srs";
 
-function getRandomQuestions(n: number): QuizQuestion[] {
-  const a = [...allMcq];
+function getRandomQuestions(n: number, category?: string): QuizQuestion[] {
+  const a = allMcq.filter((q) => !category || q.category === category);
   for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [a[i], a[j]] = [a[j], a[i]];
   }
-  return a.slice(0, n);
+  if (!category) return a.slice(0, n);
+  // Focused practice: unseen and recently missed questions first, then the least mastered.
+  const deck = loadDeck();
+  const weight = (q: QuizQuestion) => {
+    const c = deck[q.id];
+    return c ? c.box : 0;
+  };
+  return a.sort((x, y) => weight(x) - weight(y)).slice(0, n);
 }
 
 const QUESTIONS_PER_QUIZ = 10;
@@ -94,33 +101,48 @@ export function QuestionCard({
   );
 }
 
-export default function McqPractice() {
+export default function McqPractice({ category, onClearCategory }: { category?: string; onClearCategory?: () => void } = {}) {
   const [questions, setQuestions] = useState<QuizQuestion[]>([]);
   const [answers, setAnswers] = useState<Record<string, number>>({});
 
   const loadNewQuiz = () => {
-    setQuestions(getRandomQuestions(QUESTIONS_PER_QUIZ));
+    setQuestions(getRandomQuestions(QUESTIONS_PER_QUIZ, category));
     setAnswers({});
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   // Random selection must happen on the client to avoid a hydration mismatch.
   useEffect(() => {
-    setQuestions(getRandomQuestions(QUESTIONS_PER_QUIZ));
-  }, []);
+    setQuestions(getRandomQuestions(QUESTIONS_PER_QUIZ, category));
+  }, [category]);
 
   const answeredCount = Object.keys(answers).length;
   const score = questions.reduce((acc, q) => acc + (answers[q.id] === q.correct ? 1 : 0), 0);
   const done = questions.length > 0 && answeredCount === questions.length;
+  const slots = questions.length || QUESTIONS_PER_QUIZ;
   const pct = questions.length ? Math.round((score / questions.length) * 100) : 0;
   const grade = gradeFor(pct);
 
   return (
     <div className="space-y-10">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <p className="max-w-[60ch] text-ink-2">
-          문제 은행 {allMcq.length}문항에서 매번 {QUESTIONS_PER_QUIZ}문항을 무작위로 냅니다. 보기를 고르면 바로 해설이 나옵니다.
-        </p>
+        {category ? (
+          <p className="flex flex-wrap items-center gap-2 text-ink-2">
+            <Target size={18} weight="duotone" className="text-accent" aria-hidden />
+            <span>
+              집중 연습: <strong className="text-ink">{category}</strong>. 아직 안 푼 문제와 덜 익힌 문제부터 냅니다.
+            </span>
+            {onClearCategory && (
+              <button onClick={onClearCategory} className="inline-flex min-h-10 items-center gap-1 rounded-full border border-line-strong px-3 text-sm text-ink-2 hover:border-ink hover:text-ink">
+                <X size={14} aria-hidden /> 전체 문제로
+              </button>
+            )}
+          </p>
+        ) : (
+          <p className="max-w-[60ch] text-ink-2">
+            문제 은행 {allMcq.length}문항에서 매번 {QUESTIONS_PER_QUIZ}문항을 무작위로 냅니다. 보기를 고르면 바로 해설이 나옵니다.
+          </p>
+        )}
         <button
           onClick={loadNewQuiz}
           className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line-strong px-4 text-sm font-medium text-ink-2 transition-colors hover:border-ink hover:text-ink active:scale-[0.98]"
@@ -134,12 +156,12 @@ export default function McqPractice() {
       <div className="sticky top-[6.85rem] z-10 -mx-4 bg-paper/90 px-4 py-3 backdrop-blur-md lg:top-16">
         <div className="flex items-center justify-between text-sm">
           <span className="text-ink-2">
-            <span className="font-semibold tabular-nums text-ink">{answeredCount}</span> / {questions.length || QUESTIONS_PER_QUIZ} 풀이
+            <span className="font-semibold tabular-nums text-ink">{answeredCount}</span> / {slots} 풀이
           </span>
           <span className="tabular-nums text-ink-3">정답 {score}</span>
         </div>
-        <div className="mt-2 grid gap-1" style={{ gridTemplateColumns: `repeat(${questions.length || QUESTIONS_PER_QUIZ}, minmax(0, 1fr))` }} aria-hidden>
-          {(questions.length ? questions : Array.from({ length: QUESTIONS_PER_QUIZ })).map((q, i) => {
+        <div className="mt-2 grid gap-1" style={{ gridTemplateColumns: `repeat(${slots}, minmax(0, 1fr))` }} aria-hidden>
+          {(questions.length ? questions : Array.from({ length: slots })).map((q, i) => {
             const qq = q as QuizQuestion | undefined;
             const a = qq ? answers[qq.id] : undefined;
             const cls = a === undefined ? "bg-line" : a === qq!.correct ? "bg-ok" : "bg-bad";

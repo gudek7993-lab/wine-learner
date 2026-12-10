@@ -52,7 +52,8 @@ export function ToggleChips({
 }: {
   options: { id: string; label: string; title?: string }[];
   values: string[];
-  onChange: (v: string[]) => void;
+  /** Receives a function of the latest selection, so quick taps don't overwrite each other. */
+  onChange: (fn: (current: string[]) => string[]) => void;
   label: string;
 }) {
   return (
@@ -65,7 +66,7 @@ export function ToggleChips({
             type="button"
             aria-pressed={on}
             title={o.title}
-            onClick={() => onChange(on ? values.filter((v) => v !== o.id) : [...values, o.id])}
+            onClick={() => onChange((cur) => (cur.includes(o.id) ? cur.filter((v) => v !== o.id) : [...cur, o.id]))}
             className={`min-h-10 rounded-full border px-3 text-sm transition-colors active:scale-[0.98] ${
               on ? "border-ink bg-ink text-paper font-semibold" : "border-line-strong bg-surface text-ink-2 hover:border-ink hover:text-ink"
             }`}

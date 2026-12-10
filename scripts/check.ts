@@ -146,3 +146,21 @@ import { bump, mergeDrills, pickRound } from "../src/lib/drills";
   assert.ok(m2.tasting!.x && m2.drills!["map:a"], "tasting notes and drill stats sync");
 }
 console.log("tasting and drills ok");
+
+// Chain drill data and map quiz pins
+import { chains } from "../src/data/quiz/chains";
+import { countryMaps } from "../src/components/map/country-maps";
+import { allRegions } from "../src/lib/data-loader";
+{
+  assert.equal(new Set(chains.map((c) => c.id)).size, chains.length, "chain ids unique");
+  for (const c of chains) {
+    assert.ok(c.steps.length >= 3 && c.steps.length <= 6, `${c.id}: 3-6 steps`);
+    assert.equal(new Set(c.steps).size, c.steps.length, `${c.id}: steps are distinct`);
+  }
+  const regionIds = new Set(allRegions.map((r) => r.id));
+  const pins = Object.values(countryMaps).flatMap((m) => [...m.pins, ...m.insets.flatMap((i) => i.pins)]);
+  assert.equal(new Set(pins.map((p) => p.id)).size, pins.length, "each region is pinned once");
+  for (const p of pins) assert.ok(p.nameKo || regionIds.has(p.id), `map pin ${p.id} has a name`);
+  for (const id of Object.keys(countryMaps)) assert.ok(regionIds.has(id), `country ${id} has a name`);
+}
+console.log("drill data ok");

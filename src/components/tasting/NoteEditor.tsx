@@ -27,7 +27,7 @@ function Segmented<T extends string>({ label, value, options, onChange }: { labe
   );
 }
 
-function Aromas({ label, values, text, onValues, onText }: { label: string; values: string[]; text: string; onValues: (v: string[]) => void; onText: (t: string) => void }) {
+function Aromas({ label, values, text, onValues, onText }: { label: string; values: string[]; text: string; onValues: (fn: (cur: string[]) => string[]) => void; onText: (t: string) => void }) {
   return (
     <div className="space-y-3 py-3">
       <p className="text-sm font-semibold text-ink">{label}</p>
@@ -47,18 +47,22 @@ function Aromas({ label, values, text, onValues, onText }: { label: string; valu
   );
 }
 
-/** The SAT answer sheet as a form. Every change is passed up and saved by the parent. */
-export default function NoteEditor({ note, onChange }: { note: TastingNote; onChange: (n: TastingNote) => void }) {
-  const set = (patch: Partial<TastingNote>) => onChange({ ...note, ...patch });
-  const setV = (id: string, value: string | undefined) => set({ v: { ...note.v, [id]: value } });
+/**
+ * The SAT answer sheet as a form. Edits are functions of the latest note, so quick
+ * taps in a row never overwrite each other; the parent saves every change.
+ */
+export default function NoteEditor({ note, update }: { note: TastingNote; update: (fn: (n: TastingNote) => TastingNote) => void }) {
+  const set = (patch: Partial<TastingNote>) => update((n) => ({ ...n, ...patch }));
+  const setV = (id: string, value: string | undefined) => update((n) => ({ ...n, v: { ...n.v, [id]: value } }));
   const fields = fieldsFor(note.colour, note.style);
 
   // Changing colour or style changes which answers apply: drop the ones that no longer fit.
-  const reshape = (colour: WineColour, style: WineStyle, extra: Partial<TastingNote> = {}) => {
-    const keep = new Set(fieldsFor(colour, style).map((f) => f.id));
-    const v = Object.fromEntries(Object.entries(note.v).filter(([k]) => keep.has(k as never) && (k !== "colour" || colour === note.colour)));
-    set({ colour, style, v, ...extra });
-  };
+  const reshape = (colour: WineColour, style: WineStyle, extra: Partial<TastingNote> = {}) =>
+    update((n) => {
+      const keep = new Set(fieldsFor(colour, style).map((f) => f.id));
+      const v = Object.fromEntries(Object.entries(n.v).filter(([k]) => keep.has(k as never) && (k !== "colour" || colour === n.colour)));
+      return { ...n, colour, style, v, ...extra };
+    });
 
   const section = (s: Section) => (
     <section key={s} className="rounded-xl border border-line bg-surface px-4 py-2 md:px-6">
@@ -70,14 +74,14 @@ export default function NoteEditor({ note, onChange }: { note: TastingNote; onCh
             <ChoiceChips key={f.id} label={f.label} hint={f.hint} options={optionsOf(f, note.colour)} value={note.v[f.id]} onChange={(v) => setV(f.id, v)} />
           ))}
         {s === "nose" && (
-          <Aromas label="향의 특성" values={note.nose} text={note.noseText} onValues={(nose) => set({ nose })} onText={(noseText) => set({ noseText })} />
+          <Aromas label="향의 특성" values={note.nose} text={note.noseText} onValues={(fn) => update((n) => ({ ...n, nose: fn(n.nose) }))} onText={(noseText) => set({ noseText })} />
         )}
         {s === "palate" && (
           <div>
-            <Aromas label="풍미 특성" values={note.palate} text={note.palateText} onValues={(palate) => set({ palate })} onText={(palateText) => set({ palateText })} />
+            <Aromas label="풍미 특성" values={note.palate} text={note.palateText} onValues={(fn) => update((n) => ({ ...n, palate: fn(n.palate) }))} onText={(palateText) => set({ palateText })} />
             <button
               type="button"
-              onClick={() => set({ palate: [...note.nose], palateText: note.palateText || note.noseText })}
+              onClick={() => update((n) => ({ ...n, palate: [...n.nose], palateText: n.palateText || n.noseText }))}
               className="mb-3 inline-flex min-h-10 items-center rounded-full border border-line-strong px-3 text-sm text-ink-2 hover:border-ink hover:text-ink"
             >
               향의 특성과 같게

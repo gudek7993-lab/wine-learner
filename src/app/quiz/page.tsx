@@ -1,49 +1,18 @@
-"use client";
+import QuizTabs from "@/components/quiz/QuizTabs";
+import { countryMaps } from "@/components/map/country-maps";
+import { allRegions } from "@/lib/data-loader";
 
-import { useState, useEffect } from "react";
-import PageHeader from "@/components/ui/PageHeader";
-import McqPractice from "@/components/quiz/McqPractice";
-import WrittenPractice from "@/components/quiz/WrittenPractice";
+export const metadata = { title: "연습 문제 - 와인 러너" };
 
-type Mode = "mcq" | "written";
-
-const modes: { id: Mode; label: string }[] = [
-  { id: "mcq", label: "객관식" },
-  { id: "written", label: "서술형" },
-];
+// Place names for the map quiz, resolved here so the client bundle ships no region data.
+const regionName = new Map(allRegions.map((r) => [r.id, r.nameKo]));
+const names = Object.fromEntries(
+  Object.values(countryMaps)
+    .flatMap((m) => [...m.pins, ...m.insets.flatMap((i) => i.pins)])
+    .map((p) => [p.id, p.nameKo ?? regionName.get(p.id) ?? p.id]),
+);
+const countries = Object.fromEntries(Object.keys(countryMaps).map((id) => [id, regionName.get(id) ?? id]));
 
 export default function QuizPage() {
-  const [mode, setMode] = useState<Mode>("mcq");
-
-  // Deep link from search: /quiz/?mode=written
-  useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("mode") === "written") setMode("written");
-  }, []);
-
-  return (
-    <div className="space-y-10">
-      <PageHeader
-        title="연습 문제"
-        subtitle="실제 시험은 객관식 50문항과 서술형 4문항으로 구성됩니다."
-        aside={
-          <div role="tablist" aria-label="문제 유형" className="flex gap-1 rounded-full bg-sunken p-1">
-            {modes.map((m) => (
-              <button
-                key={m.id}
-                role="tab"
-                aria-selected={mode === m.id}
-                onClick={() => setMode(m.id)}
-                className={`rounded-full min-h-11 px-5 text-sm transition-colors ${
-                  mode === m.id ? "bg-surface font-semibold text-ink shadow-soft" : "text-ink-3 hover:text-ink"
-                }`}
-              >
-                {m.label}
-              </button>
-            ))}
-          </div>
-        }
-      />
-      {mode === "mcq" ? <McqPractice /> : <WrittenPractice />}
-    </div>
-  );
+  return <QuizTabs names={names} countries={countries} />;
 }

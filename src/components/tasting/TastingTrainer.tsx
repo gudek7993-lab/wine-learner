@@ -16,13 +16,30 @@ export default function TastingTrainer() {
   const [open, setOpen] = useState<TastingNote | null>(null);
   const [checked, setChecked] = useState(false);
   const checkRef = useRef<HTMLDivElement>(null);
+  const latest = useRef<TastingNote | null>(null);
+  latest.current = open;
 
   useEffect(() => setNotes(liveNotes(loadNotes())), []);
+  // The sticky "채점하기" bar covers the bottom of the screen: keep focused and scrolled-to
+  // controls above it.
+  const editing = open !== null;
+  useEffect(() => {
+    if (!editing) return;
+    const root = document.documentElement;
+    root.style.scrollPaddingBottom = "6rem";
+    return () => {
+      root.style.scrollPaddingBottom = "";
+    };
+  }, [editing]);
   useEffect(() => {
     if (checked) checkRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [checked]);
 
-  const edit = (n: TastingNote) => {
+  /** Apply an edit to the newest copy of the open note (not the one from the last render) and save it. */
+  const update = (fn: (n: TastingNote) => TastingNote) => {
+    if (!latest.current) return;
+    const n = fn(latest.current);
+    latest.current = n;
     setOpen(n);
     saveNote(n);
   };
@@ -44,8 +61,8 @@ export default function TastingTrainer() {
         </button>
         <NoteEditor
           note={open}
-          onChange={(n) => {
-            edit(n);
+          update={(fn) => {
+            update(fn);
             setChecked(false);
           }}
         />
@@ -57,7 +74,7 @@ export default function TastingTrainer() {
         </div>
         {checked && (
           <div ref={checkRef} className="scroll-mt-24">
-            <NoteCheck note={open} onAiSaved={(ai) => edit({ ...open, ai })} />
+            <NoteCheck note={open} onAiSaved={(ai) => update((n) => ({ ...n, ai }))} />
           </div>
         )}
       </div>
