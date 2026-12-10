@@ -65,3 +65,84 @@ import { topicAnchor } from "../src/lib/anchors";
   assert.equal(searchDocs(docs, "zzzzqq").length, 0);
 }
 console.log("search ok");
+
+// Answer counts on review cards (feed the weakness dashboard)
+{
+  const c1 = next(next(next(undefined, true, now), false, now), true, now);
+  assert.deepEqual([c1.n, c1.ok], [3, 2], "cards count answers and correct answers");
+}
+
+// Tasting notes: blanks, contradictions, reference comparison, merge
+import { REFERENCE_WINES } from "../src/data/tasting/reference-wines";
+import { AROMA_CLUSTERS } from "../src/data/tasting/sat-spec";
+import { compare, consistency, fieldsFor, missing, mergeNotes, newNote, optionsOf, type TastingNote } from "../src/lib/tasting";
+{
+  const clusterIds = new Set(AROMA_CLUSTERS.map((c) => c.id));
+  assert.equal(new Set(REFERENCE_WINES.map((w) => w.id)).size, REFERENCE_WINES.length, "reference ids unique");
+  for (const w of REFERENCE_WINES) {
+    const fields = fieldsFor(w.colour, w.style);
+    for (const f of fields) assert.ok(w.v[f.id], `${w.id} has a value for ${f.id}`);
+    for (const [id, val] of Object.entries(w.v)) {
+      const f = fields.find((x) => x.id === id);
+      assert.ok(f, `${w.id}: ${id} does not apply to this wine`);
+      for (const one of Array.isArray(val) ? val : [val]) assert.ok(optionsOf(f!, w.colour).includes(one!), `${w.id}: '${one}' is not an option of ${id}`);
+    }
+    for (const a of w.aromas) assert.ok(clusterIds.has(a), `${w.id}: unknown aroma ${a}`);
+  }
+
+  // A note written exactly like the reference scores 100% and has no contradictions.
+  const ref = REFERENCE_WINES.find((w) => w.id === "medoc-cab")!;
+  const perfect: TastingNote = {
+    ...newNote(1),
+    colour: ref.colour,
+    style: ref.style,
+    refId: ref.id,
+    v: Object.fromEntries(Object.entries(ref.v).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v])),
+    nose: [...ref.aromas, "bottle-age"],
+    palate: [...ref.aromas],
+    qualityWhy: "높은 타닌과 산도가 농축된 과일과 균형을 이루고, 피니시가 길며, 강도가 뚜렷하고 오크와 숙성 향으로 복합적이다.",
+    readinessWhy: "높은 타닌과 산도, 농축된 과일로 병에서 더 발전할 수 있다.",
+  };
+  perfect.v.development = "발달 중";
+  assert.equal(compare(perfect, ref).pct, 100);
+  assert.deepEqual(missing(perfect), []);
+  assert.deepEqual(consistency(perfect).filter((i) => i.level === "warn"), [], "consistent note has no warnings");
+
+  const oneOff = { ...perfect, v: { ...perfect.v, acidity: "중간" } }; // reference: 중간(+) / 높음
+  assert.equal(compare(oneOff, ref).rows.find((r) => r.id === "acidity")!.verdict, "close");
+  const farOff = { ...perfect, v: { ...perfect.v, tannin: "낮음" } };
+  assert.equal(compare(farOff, ref).rows.find((r) => r.id === "tannin")!.verdict, "off");
+
+  const contradictory = { ...perfect, v: { ...perfect.v, development: "어림", quality: "뛰어남", finish: "짧음" } };
+  const warns = consistency(contradictory).filter((i) => i.level === "warn").map((i) => i.text);
+  assert.ok(warns.some((t) => t.includes("3차 아로마")), "youthful + tertiary aromas flagged");
+  assert.ok(warns.some((t) => t.includes("피니시")), "high quality + short finish flagged");
+
+  assert.ok(missing({ ...newNote(1), colour: "red" }).includes("타닌"));
+  assert.ok(!missing({ ...newNote(1), colour: "white" }).includes("타닌"));
+  assert.ok(missing({ ...newNote(1), colour: "white", style: "sparkling" }).includes("무스"));
+
+  const a = { ...newNote(1), wine: "a", updatedAt: 5 };
+  const merged = mergeNotes({ [a.id]: a }, { [a.id]: { ...a, deleted: true, updatedAt: 9 } });
+  assert.equal(merged[a.id].deleted, true, "a newer deletion wins");
+  assert.equal(mergeNotes({ [a.id]: { ...a, updatedAt: 10 } }, { [a.id]: { ...a, deleted: true, updatedAt: 9 } })[a.id].deleted, undefined, "a newer edit wins");
+}
+
+// Drill stats (map quiz, chain drill)
+import { bump, mergeDrills, pickRound } from "../src/lib/drills";
+{
+  const s = bump(bump(undefined, true, 1), false, 2);
+  assert.deepEqual(s, { n: 2, ok: 1, last: 2, lastOk: false });
+  assert.equal(mergeDrills({ k: { n: 5, ok: 5, last: 1, lastOk: true } }, { k: s }).k.last, 2, "latest attempt wins");
+  const items = ["known", "missed", "new"];
+  const stats = { known: { n: 4, ok: 4, last: 1, lastOk: true }, missed: { n: 2, ok: 1, last: 1, lastOk: false } };
+  const round = pickRound(items, (x) => x, stats, 2, () => 0.5);
+  assert.deepEqual(round, ["new", "missed"], "unseen and last-missed items come first");
+}
+
+// Sync carries the new records
+{
+  const m2 = merge({ tasting: { x: { ...newNote(1), id: "x", updatedAt: 3 } }, drills: {} }, { tasting: {}, drills: { "map:a": { n: 1, ok: 1, last: 1, lastOk: true } } });
+  assert.ok(m2.tasting!.x && m2.drills!["map:a"], "tasting notes and drill stats sync");
+}
+console.log("tasting and drills ok");

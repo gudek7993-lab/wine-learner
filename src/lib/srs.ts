@@ -9,6 +9,8 @@ export interface Card {
   due: number; // epoch ms; reviewable once due <= end of today
   last: number; // epoch ms of the latest answer, used to merge devices
   first?: number; // epoch ms the card was first answered (caps new cards per day)
+  n?: number; // answers recorded (cards from before counting started have none)
+  ok?: number; // of which correct
 }
 export type Deck = Record<string, Card>;
 
@@ -26,7 +28,14 @@ const startOfDay = (t: number) => {
 /** Pure: next card state after an answer. */
 export function next(card: Card | undefined, correct: boolean, now: number): Card {
   const box = correct ? Math.min((card?.box ?? 0) + 1, 5) : 1;
-  return { box, due: startOfDay(now) + INTERVAL_DAYS[box] * DAY, last: now, first: card?.first ?? now };
+  return {
+    box,
+    due: startOfDay(now) + INTERVAL_DAYS[box] * DAY,
+    last: now,
+    first: card?.first ?? now,
+    n: (card?.n ?? 0) + 1,
+    ok: (card?.ok ?? 0) + (correct ? 1 : 0),
+  };
 }
 
 /** Pure: ids due for review today, most overdue first. */

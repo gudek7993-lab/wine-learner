@@ -8,6 +8,8 @@ export const KEYS = {
   written: "wine-learner:written-answers",
   srs: "wine-learner:srs",
   settings: "wine-learner:settings",
+  tasting: "wine-learner:tasting-notes",
+  drills: "wine-learner:drills",
 } as const;
 
 export type StoreKey = (typeof KEYS)[keyof typeof KEYS];

@@ -1,6 +1,7 @@
 "use client";
 
-import { Eye, Wind, Drop, Scales } from "@phosphor-icons/react";
+import Link from "next/link";
+import { Eye, Wind, Drop, Scales, PencilSimpleLine } from "@phosphor-icons/react";
 import PageHeader from "@/components/ui/PageHeader";
 import { satFramework, tastingTips } from "@/data/topics/tasting";
 
@@ -15,6 +16,11 @@ export default function TastingPage() {
         title="SAT 테이스팅"
         subtitle="WSET Level 3 Systematic Approach to Tasting"
         lead="외관, 향, 맛, 결론 순서로 관찰하고 모든 관찰을 품질 판단으로 연결합니다. 아래 용어는 답안지에 그대로 쓰는 표현입니다."
+        aside={
+          <Link href="/tasting/practice" className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-accent px-5 text-sm font-semibold text-on-accent hover:bg-accent-hover">
+            <PencilSimpleLine size={16} aria-hidden /> 테이스팅 노트 연습
+          </Link>
+        }
       />
 
       <section id="tips" className="scroll-mt-24 rounded-xl bg-accent-soft p-5 md:p-6">

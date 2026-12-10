@@ -2,6 +2,8 @@ import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "@/lib/supabase-config";
 import { KEYS, read, write, onStoreChange } from "@/lib/store";
 import { mergeDecks, type Deck } from "@/lib/srs";
+import { mergeNotes, type Notes } from "@/lib/tasting";
+import { mergeDrills, type DrillStats } from "@/lib/drills";
 import type { MockAttempt, MockResult } from "@/lib/exam";
 
 /** null until the Supabase project is configured; the app then stays device-only. */
@@ -13,6 +15,8 @@ type Blob = {
   written?: Record<string, unknown>;
   srs?: Deck;
   settings?: Record<string, unknown>;
+  tasting?: Notes;
+  drills?: DrillStats;
 };
 
 const localBlob = (): Blob => ({
@@ -21,6 +25,8 @@ const localBlob = (): Blob => ({
   written: read(KEYS.written, {}),
   srs: read(KEYS.srs, {}),
   settings: read(KEYS.settings, {}),
+  tasting: read(KEYS.tasting, {}),
+  drills: read(KEYS.drills, {}),
 });
 
 /** Union of two devices' records; never drops a result or a newer answer. */
@@ -36,6 +42,8 @@ export function merge(local: Blob, remote: Blob): Blob {
     written: { ...remote.written, ...local.written },
     srs: mergeDecks(remote.srs ?? {}, local.srs ?? {}),
     settings: { ...remote.settings, ...local.settings },
+    tasting: mergeNotes(remote.tasting ?? {}, local.tasting ?? {}),
+    drills: mergeDrills(remote.drills ?? {}, local.drills ?? {}),
   };
 }
 
@@ -45,6 +53,8 @@ function applyLocal(b: Blob) {
   write(KEYS.written, b.written ?? {}, { silent: true });
   write(KEYS.srs, b.srs ?? {}, { silent: true });
   write(KEYS.settings, b.settings ?? {}, { silent: true });
+  write(KEYS.tasting, b.tasting ?? {}, { silent: true });
+  write(KEYS.drills, b.drills ?? {}, { silent: true });
 }
 
 /** Pull, merge, push. Returns true when the local records changed. */
